@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Мій Бюджет">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <title>Мій Бюджет — Особисті фінанси</title>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased selection:bg-indigo-100 selection:text-indigo-900 transition-colors duration-200">
+
+    <!-- Головний мобільний контейнер -->
+    <div class="max-w-[480px] mx-auto min-h-screen bg-slate-50 dark:bg-slate-900 shadow-2xl flex flex-col relative pb-24 border-x border-slate-200/70 dark:border-slate-800 transition-colors duration-200">
+
+        <!-- Верхня панель (Header) -->
+        <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-20 px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between transition-colors">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm shadow-indigo-500/20">
+                    ₴
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base leading-tight text-slate-900 dark:text-white">Мій Бюджет</h1>
+                    <p id="header-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Контроль витрат 15–14</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-cloud-sync" title="Синхронізація Google Drive" class="relative w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-sm transition active:scale-95">
+                    <svg id="cloud-sync-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                    </svg>
+                    <span id="cloud-sync-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white dark:ring-slate-900 bg-slate-400"></span>
+                </button>
+                <button type="button" id="btn-quick-theme" title="Змінити тему" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-sm transition active:scale-95">
+                    <span id="quick-theme-icon">🌙</span>
+                </button>
+                <button type="button" id="btn-open-currency" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition flex items-center gap-1.5 active:scale-95">
+                    <span>Валюта:</span>
+                    <span id="badge-currency" class="text-indigo-600 dark:text-indigo-400 font-extrabold text-sm">€</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ОСНОВНИЙ КОНТЕНТ -->
+        <main class="flex-1 px-4 pt-4 space-y-4">
+
+            <!-- ========================================== -->
+            <!-- ВКЛАДКА 1: ДОДАТИ ТА ЛІМІТ                 -->
+            <!-- ========================================== -->
+            <section id="view-add" class="tab-panel space-y-4">
+
+                <!-- 1. КАРТКА МІСЯЧНОГО ЛІМІТУ (15 число — 14 число включно) -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3 transition-colors">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Ліміт на період</span>
+                                <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded-full border border-indigo-100 dark:border-indigo-800/70">15 – 14 числа включно</span>
+                            </div>
+                            <p id="limit-period-dates" class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">15.11.2026 – 14.12.2026</p>
+                        </div>
+                        <button type="button" id="btn-toggle-limit-editor" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/90 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition active:scale-95 shrink-0">
+                            ✏️ Задати ліміт
+                        </button>
+                    </div>
+
+                    <!-- Панель швидкого встановлення/редагування ліміту -->
+                    <div id="limit-editor-box" class="bg-indigo-50/70 dark:bg-indigo-950/40 rounded-2xl p-3 border border-indigo-100 dark:border-indigo-800/60 space-y-2">
+                        <label for="limit-amount-input" class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                            Введіть суму ліміту на період (15 – 14 числа):
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <input type="text" id="limit-amount-input" inputmode="decimal" placeholder="Наприклад: 1500"
+                                    class="w-full bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-700 focus:border-indigo-600 dark:focus:border-indigo-400 rounded-xl px-3 py-2.5 pr-9 text-base font-extrabold text-slate-900 dark:text-white outline-none transition">
+                                <span id="limit-input-currency" class="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-sm">€</span>
+                            </div>
+                            <button type="button" id="btn-save-limit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm shadow-sm transition shrink-0">
+                                Зберегти
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-indigo-700/80 dark:text-indigo-300/80">
+                            <span>Можна вводити з крапкою або комою</span>
+                            <button type="button" id="btn-reset-limit" class="hidden text-rose-600 dark:text-rose-400 font-semibold hover:underline">Скинути ліміт</button>
+                        </div>
+                    </div>
+
+                    <!-- Блок відображення активного ліміту та залишку -->
+                    <div id="limit-dashboard" class="hidden space-y-3 pt-1">
+                        <!-- Головний акцент: Залишок ліміту -->
+                        <div id="limit-remaining-card" class="rounded-2xl p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between">
+                            <div>
+                                <div id="limit-rem-label" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Залишок ліміту</div>
+                                <div id="limit-rem-amount" class="text-2xl font-extrabold text-emerald-900 dark:text-emerald-200 mt-0.5">0.00 €</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Денний орієнтир</div>
+                                <div id="limit-daily-allowance" class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">0.00 € / день</div>
+                                <div id="limit-days-left" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Залишилось 0 дн.</div>
+                            </div>
+                        </div>
+
+                        <!-- Деталізація: Ліміт / Витрачено -->
+                        <div class="grid grid-cols-2 gap-2 text-center bg-slate-50 dark:bg-slate-900/80 p-2.5 rounded-2xl border border-slate-100 dark:border-slate-700/70">
+                            <div>
+                                <div class="text-[10px] font-bold text-slate-400 uppercase">Встановлений ліміт</div>
+                                <div id="limit-total-display" class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">0.00 €</div>
+                            </div>
+                            <div class="border-l border-slate-200 dark:border-slate-700">
+                                <div class="text-[10px] font-bold text-slate-400 uppercase">Витрачено (15–14)</div>
+                                <div id="limit-spent-display" class="text-sm font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">0.00 €</div>
+                            </div>
+                        </div>
+
+                        <!-- Прогрес-бар -->
+                        <div>
+                            <div class="flex justify-between text-[11px] font-semibold mb-1">
+                                <span id="limit-status-hint" class="text-slate-600 dark:text-slate-300">Використано 0% ліміту</span>
+                                <span id="limit-percent-text" class="font-bold text-slate-800 dark:text-slate-100">0%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="limit-progress-fill" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. ФОРМА ШВИДКОГО ДОДАВАННЯ ТРАНЗАКЦІЇ -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-4 transition-colors">
+
+                    <!-- Перемикач типу: Витрата / Дохід -->
+                    <div class="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-2xl">
+                        <button type="button" id="btn-type-expense" class="py-2.5 rounded-xl font-bold text-sm transition-all bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs">
+                            − Витрата
+                        </button>
+                        <button type="button" id="btn-type-income" class="py-2.5 rounded-xl font-bold text-sm transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                            + Дохід
+                        </button>
+                    </div>
+
+                    <!-- Поле вводу суми -->
+                    <div>
+                        <label for="tx-amount" class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 text-center">Сума операції</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="tx-amount" inputmode="decimal" placeholder="0.00"
+                                class="w-full text-center text-3xl font-extrabold text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-indigo-500 dark:focus:border-indigo-400 focus:bg-white dark:focus:bg-slate-950 rounded-2xl py-3.5 px-10 outline-none transition">
+                            <span id="tx-currency-symbol" class="absolute right-4 text-xl font-bold text-slate-400 pointer-events-none">€</span>
+                        </div>
+                    </div>
+
+                    <!-- Сітка категорій -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Оберіть категорію</span>
+                            <button type="button" id="btn-open-new-cat" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 px-2 py-1 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/70 transition">
+                                + Своя категорія
+                            </button>
+                        </div>
+                        <div id="categories-grid" class="grid grid-cols-3 gap-2">
+                            <!-- Категорії рендеряться через JS -->
+                        </div>
+                    </div>
+
+                    <!-- Дата та Коментар -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="tx-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Дата</label>
+                            <input type="date" id="tx-date" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:border-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="tx-note" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Коментар</label>
+                            <input type="text" id="tx-note" placeholder="Наприклад: Продукти, Пальне..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:border-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Кнопка збереження операції -->
+                    <button type="button" id="btn-save-tx" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-base shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                        <span>Додати запис</span>
+                    </button>
+                </div>
+
+                <!-- 3. КОРОТКЕ ЗВЕДЕННЯ ЗА ПОТОЧНИЙ ПЕРІОД -->
+                <div class="bg-slate-900 dark:bg-slate-950 rounded-3xl p-4 text-white shadow-md border border-slate-800">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Зведення за період 15–14</span>
+                        <span id="summary-period-badge" class="text-[11px] bg-white/10 px-2.5 py-0.5 rounded-full text-indigo-200">Активний цикл</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-white/5 rounded-2xl p-2">
+                            <div class="text-[10px] text-emerald-300 font-semibold">Доходи</div>
+                            <div id="card-cycle-income" class="text-xs sm:text-sm font-bold mt-0.5">+0.00 €</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-2">
+                            <div class="text-[10px] text-rose-300 font-semibold">Витрати</div>
+                            <div id="card-cycle-expense" class="text-xs sm:text-sm font-bold mt-0.5">-0.00 €</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-2">
+                            <div class="text-[10px] text-indigo-300 font-semibold">Різниця</div>
+                            <div id="card-cycle-balance" class="text-xs sm:text-sm font-bold mt-0.5">0.00 €</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- ВКЛАДКА 2: ЗВІТИ ТА АНАЛІТИКА              -->
+            <!-- ========================================== -->
+            <section id="view-reports" class="tab-panel hidden space-y-4">
+
+                <!-- Фільтр періоду -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider">Період аналізу</span>
+                        <span id="report-active-label" class="text-xs font-bold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-full">Ліміт (15–14)</span>
+                    </div>
+
+                    <!-- Швидкі кнопки вибору періоду -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                        <button type="button" data-preset="limitPeriod" class="preset-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs transition">Ліміт (15–14)</button>
+                        <button type="button" data-preset="thisMonth" class="preset-btn py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Цей місяць</button>
+                        <button type="button" data-preset="lastMonth" class="preset-btn py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Минулий міс.</button>
+                        <button type="button" data-preset="week" class="preset-btn py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Цей тиждень</button>
+                        <button type="button" data-preset="all" class="preset-btn py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition col-span-2">Весь час</button>
+                    </div>
+
+                    <!-- Довільний діапазон дат -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div>
+                            <label for="rep-from" class="block text-[11px] font-semibold text-slate-400 mb-0.5">Від дати</label>
+                            <input type="date" id="rep-from" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="rep-to" class="block text-[11px] font-semibold text-slate-400 mb-0.5">До дати</label>
+                            <input type="date" id="rep-to" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Картки підсумків за обраний період -->
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-white dark:bg-slate-800/90 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
+                        <div class="text-[11px] font-semibold text-slate-400">Доходи</div>
+                        <div id="rep-total-income" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">+0 €</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800/90 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
+                        <div class="text-[11px] font-semibold text-slate-400">Витрати</div>
+                        <div id="rep-total-expense" class="text-sm font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 truncate">-0 €</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800/90 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
+                        <div class="text-[11px] font-semibold text-slate-400">Баланс</div>
+                        <div id="rep-total-balance" class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">0 €</div>
+                    </div>
+                </div>
+
+                <!-- Кругова діаграма витрат -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white">Витрати за категоріями</h3>
+                        <span class="text-[11px] text-slate-400">Частка у %</span>
+                    </div>
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="expenses-chart"></canvas>
+                        <div id="chart-empty-state" class="hidden text-center py-6">
+                            <div class="text-3xl mb-1.5">📊</div>
+                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Немає витрат за обраний період</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Рейтинг категорій (розгортається по кліку) -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white">Деталізація по видах витрат</h3>
+                        <span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">Натисніть для списку</span>
+                    </div>
+                    <div id="report-categories-list" class="space-y-2.5">
+                        <!-- Генерується JS -->
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- ВКЛАДКА 3: ІСТОРІЯ ОПЕРАЦІЙ                -->
+            <!-- ========================================== -->
+            <section id="view-history" class="tab-panel hidden space-y-4">
+
+                <!-- Пошук та фільтр типу -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-3 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
+                    <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="history-search-input" placeholder="Пошук по категорії чи нотатці..." class="w-full text-xs sm:text-sm bg-transparent outline-none text-slate-800 dark:text-slate-100">
+                        <button type="button" id="btn-clear-search" class="hidden text-xs font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">✕</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-hfilter="all" class="hfilter-btn py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">Усі</button>
+                        <button type="button" data-hfilter="expense" class="hfilter-btn py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 transition">Витрати</button>
+                        <button type="button" data-hfilter="income" class="hfilter-btn py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 transition">Доходи</button>
+                    </div>
+                </div>
+
+                <!-- Список операцій із залишком ліміту після кожної витрати -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white">Історія операцій</h3>
+                        <span id="history-total-badge" class="text-xs font-semibold text-slate-400">0 записів</span>
+                    </div>
+                    <div id="history-items-list" class="divide-y divide-slate-100 dark:divide-slate-700/70">
+                        <!-- Генерується JS -->
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- ВКЛАДКА 4: НАЛАШТУВАННЯ                    -->
+            <!-- ========================================== -->
+            <section id="view-settings" class="tab-panel hidden space-y-4">
+
+                <!-- 1. Тема оформлення та Основні параметри -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3.5">
+                    <div>
+                        <h3 class="font-extrabold text-sm text-slate-900 dark:text-white">Оформлення додатку</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Оберіть комфортну тему інтерфейсу</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="btn-theme-light" class="theme-choice-btn p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-indigo-950 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95">
+                            <span class="text-lg">☀️</span>
+                            <span>Світла тема</span>
+                        </button>
+                        <button type="button" id="btn-theme-dark" class="theme-choice-btn p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95">
+                            <span class="text-lg">🌙</span>
+                            <span>Темна тема</span>
+                        </button>
+                    </div>
+
+                    <div class="pt-1 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800 dark:text-slate-100">Основна валюта</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Відображається у всіх звітах та лімітах</div>
+                        </div>
+                        <button type="button" id="btn-settings-currency" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 font-extrabold text-xs text-indigo-600 dark:text-indigo-400 transition">
+                            Змінити (<span id="settings-currency-val">€</span>)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Синхронізація Google Drive -->
+                <div id="card-google-drive-sync" class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-sm text-slate-900 dark:text-white">Синхронізація Google Drive</h3>
+                            <p id="drive-sync-status-text" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                Увійдіть через Google, щоб синхронізувати базу у файл my-budget-db.json.
+                            </p>
+                        </div>
+                        <span id="drive-sync-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 shrink-0">
+                            Не підключено
+                        </span>
+                    </div>
+
+                    <p id="drive-sync-last-time" class="hidden text-[11px] font-medium text-slate-500 dark:text-slate-400"></p>
+
+                    <div id="drive-unconfigured-hint" class="hidden rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 p-3 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Для хмарної синхронізації задайте змінну середовища <code class="font-mono font-bold text-indigo-600 dark:text-indigo-400">VITE_GOOGLE_CLIENT_ID</code> під час збірки. Додаток повністю працює і без неї.
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="btn-drive-signin" class="flex-1 py-2.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition active:scale-95">
+                            🔐 Увійти через Google
+                        </button>
+                        <button type="button" id="btn-drive-sync-now" class="hidden flex-1 py-2.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition active:scale-95">
+                            🔄 Синхронізувати зараз
+                        </button>
+                        <button type="button" id="btn-drive-disconnect" class="hidden py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition active:scale-95">
+                            Відключити
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Резервна копія JSON (Повний експорт та імпорт) -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-sm text-slate-900 dark:text-white">Резервна копія (JSON)</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Повний перенос бази: операції, категорії, ліміт, валюта та тема</p>
+                        </div>
+                        <span class="text-lg">💾</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btn-export-json" class="py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition active:scale-95 flex items-center justify-center gap-1.5">
+                            <span>⬇️ Експорт JSON</span>
+                        </button>
+                        <label class="py-3 px-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/90 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs text-center cursor-pointer transition active:scale-95 flex items-center justify-center gap-1.5">
+                            <span>⬆️ Імпорт JSON</span>
+                            <input type="file" id="input-import-json" accept=".json,application/json" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 4. Експорт та Імпорт у форматі Google Таблиць -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <h3 class="font-extrabold text-sm text-slate-900 dark:text-white">Google Таблиці (Sheets)</h3>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">UTF-8</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Колонки: Дата, Тип, Категорія, Сума, Коментар, Залишок ліміту</p>
+                        </div>
+                        <span class="text-lg">📊</span>
+                    </div>
+
+                    <!-- Кнопки CSV та буфера обміну для Google Sheets -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btn-export-gsheets-csv" class="py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition active:scale-95">
+                            ⬇️ Експорт CSV
+                        </button>
+                        <label class="py-2.5 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/80 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs text-center cursor-pointer transition active:scale-95 flex items-center justify-center">
+                            <span>⬆️ Імпорт CSV</span>
+                            <input type="file" id="input-import-gsheets-csv" accept=".csv,.tsv,text/csv,text/tab-separated-values" class="hidden">
+                        </label>
+                    </div>
+
+                    <button type="button" id="btn-copy-gsheets-tsv" class="w-full py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5">
+                        <span>📋 Скопіювати таблицю для вставки (Ctrl+V у Google Sheets)</span>
+                    </button>
+
+                    <!-- Пряма синхронізація через Google Apps Script Web App URL -->
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-700/70 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="gsheets-webapp-url" class="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                                URL веб-додатку Google Apps Script (опціонально)
+                            </label>
+                            <button type="button" id="btn-show-gas-help" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                                Як підключити?
+                            </button>
+                        </div>
+                        <input type="url" id="gsheets-webapp-url" placeholder="https://script.google.com/macros/s/.../exec"
+                            class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-push-gsheets-url" class="py-2 px-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-bold text-[11px] transition active:scale-95">
+                                ☁️ Вивантажити в Таблицю
+                            </button>
+                            <button type="button" id="btn-pull-gsheets-url" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] transition active:scale-95">
+                                📥 Завантажити з Таблиці
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Керування даними та безпечне очищення -->
+                <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
+                    <h3 class="font-extrabold text-sm text-slate-900 dark:text-white">Управління базою</h3>
+                    <button type="button" id="btn-load-demo" class="w-full py-2.5 px-3 rounded-2xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/70 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 font-bold text-xs transition active:scale-95">
+                        ✨ Завантажити демонстраційні дані
+                    </button>
+                    <button type="button" id="btn-open-clear-modal" class="w-full py-2.5 px-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 font-bold text-xs transition active:scale-95">
+                        🗑️ Очистити всі дані додатку
+                    </button>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- НИЖНЯ НАВІГАЦІЙНА ПАНЕЛЬ (4 вкладки) -->
+        <nav class="fixed bottom-0 left-0 right-0 max-w-[480px] mx-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-2 z-30 grid grid-cols-4 gap-1 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.08)] transition-colors">
+            <button type="button" data-tab="add" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 transition-all">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M12 4v16m8-8H4"></path></svg>
+                <span class="text-[10px] font-bold">Додати</span>
+            </button>
+            <button type="button" data-tab="reports" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+                <span class="text-[10px] font-bold">Звіти</span>
+            </button>
+            <button type="button" data-tab="history" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="text-[10px] font-bold">Історія</span>
+            </button>
+            <button type="button" data-tab="settings" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span class="text-[10px] font-bold">Налаштування</span>
+            </button>
+        </nav>
+
+        <!-- Спливаюче повідомлення (Toast) -->
+        <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 opacity-0 -translate-y-2 pointer-events-none transition-all duration-200 max-w-[92vw] text-center">
+            <span id="toast-icon">✅</span>
+            <span id="toast-text">Готово</span>
+            <button type="button" id="toast-action-btn" class="hidden ml-1 px-2.5 py-1 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-[11px] transition shrink-0">
+                Скасувати
+            </button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Нова категорія -->
+    <div id="modal-new-cat" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Нова категорія</h3>
+            <div>
+                <label for="new-cat-title" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Назва категорії</label>
+                <input type="text" id="new-cat-title" placeholder="Наприклад: Спорт, Кава, Діти..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Оберіть іконку</label>
+                <div id="emoji-grid" class="grid grid-cols-6 gap-1.5 bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-700"></div>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" id="btn-cancel-new-cat" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs">Скасувати</button>
+                <button type="button" id="btn-confirm-new-cat" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Додати</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Валюта -->
+    <div id="modal-currency" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-xs w-full p-5 shadow-2xl space-y-3 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Оберіть валюту</h3>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-curr="€" class="curr-option p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
+                    <span>Євро</span> <span class="text-indigo-600 dark:text-indigo-400 text-base">€</span>
+                </button>
+                <button type="button" data-curr="₴" class="curr-option p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
+                    <span>Гривня</span> <span class="text-indigo-600 dark:text-indigo-400 text-base">₴</span>
+                </button>
+                <button type="button" data-curr="$" class="curr-option p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
+                    <span>Долар</span> <span class="text-indigo-600 dark:text-indigo-400 text-base">$</span>
+                </button>
+                <button type="button" data-curr="zł" class="curr-option p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
+                    <span>Злотий</span> <span class="text-indigo-600 dark:text-indigo-400 text-base">zł</span>
+                </button>
+            </div>
+            <button type="button" id="btn-close-currency" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs">Закрити</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження очищення -->
+    <div id="modal-clear-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-xs w-full p-5 shadow-2xl space-y-3 text-center border border-slate-200 dark:border-slate-700">
+            <div class="w-11 h-11 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto text-xl">⚠️</div>
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Очистити всі дані?</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Будуть видалені всі операції та скинутий ліміт. Цю дію не можна скасувати.</p>
+            <div class="flex gap-2 pt-1">
+                <button type="button" id="btn-cancel-clear" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs">Скасувати</button>
+                <button type="button" id="btn-confirm-clear" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Видалити все</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Інструкція Google Apps Script -->
+    <div id="modal-gas-help" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Підключення Google Таблиць</h3>
+            <ol class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal pl-4">
+                <li>Відкрийте вашу Google Таблицю → <b>Розширення → Apps Script</b>.</li>
+                <li>Вставте код обробника <code>doGet</code> / <code>doPost</code> для читання та запису рядків.</li>
+                <li>Натисніть <b>Розгорнути → Нове розгортання → Веб-додаток</b> (доступ: «Усі»).</li>
+                <li>Скопіюйте отриманий URL (<code>.../exec</code>) і вставте у поле в Налаштуваннях.</li>
+            </ol>
+            <div class="bg-slate-100 dark:bg-slate-900 p-2.5 rounded-xl text-[10px] font-mono text-slate-700 dark:text-slate-300 overflow-x-auto">
+function doGet() {<br>
+&nbsp;&nbsp;const rows = SpreadsheetApp.getActiveSheet().getDataRange().getValues();<br>
+&nbsp;&nbsp;return ContentService.createTextOutput(JSON.stringify({rows})).setMimeType(ContentService.MimeType.JSON);<br>
+}<br>
+function doPost(e) {<br>
+&nbsp;&nbsp;const sheet = SpreadsheetApp.getActiveSheet();<br>
+&nbsp;&nbsp;const data = JSON.parse(e.postData.contents);<br>
+&nbsp;&nbsp;sheet.clearContents();<br>
+&nbsp;&nbsp;sheet.getRange(1,1,data.rows.length,data.rows[0].length).setValues(data.rows);<br>
+&nbsp;&nbsp;return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);<br>
+}
+            </div>
+            <div class="flex gap-2">
+                <button type="button" id="btn-copy-gas-code" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Скопіювати скрипт</button>
+                <button type="button" id="btn-close-gas-help" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs">Закрити</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
