@@ -19,8 +19,8 @@
         <!-- Верхня панель (Header) -->
         <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-20 px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between transition-colors">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm shadow-indigo-500/20">
-                    ₴
+                <div id="header-currency-icon" class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm shadow-indigo-500/20">
+                    €
                 </div>
                 <div>
                     <h1 class="font-extrabold text-base leading-tight text-slate-900 dark:text-white">Мій Бюджет</h1>
@@ -93,13 +93,13 @@
                         <!-- Головний акцент: Залишок ліміту -->
                         <div id="limit-remaining-card" class="rounded-2xl p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between">
                             <div>
-                                <div id="limit-rem-label" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Залишок ліміту</div>
+                                <div id="limit-rem-label" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Залишок ліміту (15–14)</div>
                                 <div id="limit-rem-amount" class="text-2xl font-extrabold text-emerald-900 dark:text-emerald-200 mt-0.5">0.00 €</div>
                             </div>
                             <div class="text-right">
-                                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Денний орієнтир</div>
-                                <div id="limit-daily-allowance" class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">0.00 € / день</div>
-                                <div id="limit-days-left" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Залишилось 0 дн.</div>
+                                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">До кінця циклу</div>
+                                <div id="limit-days-left" class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">0 з 30 дн.</div>
+                                <div id="limit-base-daily" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">База: 0,00 €/дн.</div>
                             </div>
                         </div>
 
@@ -124,6 +124,45 @@
                             <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
                                 <div id="limit-progress-fill" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1.5. КАРТКА КОНТРОЛЮ ЗА ДЕНЬ -->
+                <div id="daily-control-card" class="hidden bg-white dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3 transition-colors">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                            <span class="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Контроль за день</span>
+                            <span id="daily-date-badge" class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded-full border border-indigo-100 dark:border-indigo-800/70">Сьогодні (01.01)</span>
+                        </div>
+                        <span id="daily-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70">В межах норми</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="rounded-2xl p-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-100 dark:border-slate-700/70">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Витрати за день</div>
+                            <div id="daily-spent-amount" class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">0,00 €</div>
+                            <div id="daily-spent-count" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">0 витрат за день</div>
+                        </div>
+                        <div class="rounded-2xl p-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-100 dark:border-slate-700/70">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Розрах. ліміт / день</div>
+                            <div id="daily-calc-limit" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">0,00 €</div>
+                            <div id="daily-base-plan" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">План: 0,00 €/дн.</div>
+                        </div>
+                    </div>
+
+                    <div id="daily-remaining-strip" class="rounded-2xl px-3.5 py-2.5 flex items-center justify-between bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
+                        <span id="daily-remaining-label" class="text-xs font-bold text-emerald-700 dark:text-emerald-300">Залишок ліміту на день:</span>
+                        <span id="daily-remaining-amount" class="text-sm font-extrabold text-emerald-900 dark:text-emerald-200">0,00 €</span>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] font-semibold mb-1">
+                            <span id="daily-progress-hint" class="text-slate-600 dark:text-slate-300">Використано 0% денного ліміту</span>
+                            <span id="daily-percent-text" class="font-bold text-slate-800 dark:text-slate-100">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div id="daily-progress-fill" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
                         </div>
                     </div>
                 </div>

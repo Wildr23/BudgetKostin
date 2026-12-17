@@ -99,6 +99,7 @@ export interface AppState {
 export interface LimitPeriod {
   startStr: string;
   endStr: string;
+  totalDays: number;
   daysRemaining: number;
 }
 
@@ -108,6 +109,21 @@ export interface LimitStats extends LimitPeriod {
   remaining: number;
   percent: number;
   dailyAllowance: number;
+  baseDailyLimit: number;
+}
+
+export interface DailyControlStats {
+  todayStr: string;
+  limit: number;
+  totalDays: number;
+  daysRemaining: number;
+  baseDailyLimit: number;
+  spentToday: number;
+  todayCount: number;
+  remainingBeforeToday: number;
+  calculatedDailyLimit: number;
+  dailyRemaining: number;
+  dailyPercent: number;
 }
 
 export interface CycleSummary {

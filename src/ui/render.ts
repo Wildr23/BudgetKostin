@@ -8,9 +8,11 @@ import {
   getActiveCategories,
   getActiveTransactions,
   getCycleSummary,
+  getDailyControlStats,
   getLimitStats,
   getReportDateRange,
   groupExpensesByCategory,
+  pluralizeExpenses,
   sanitizeColor,
 } from '../logic';
 import { persistState } from '../storage';
@@ -60,6 +62,7 @@ export function applyTheme(
   }
 
   renderLimitCard(state);
+  renderDailyControlCard(state);
   if (state.activeTab === 'reports') {
     renderReports(state);
   }
@@ -110,12 +113,12 @@ export function renderLimitCard(state: AppState): void {
 
   const totalEl = document.getElementById('limit-total-display');
   const spentEl = document.getElementById('limit-spent-display');
-  const dailyEl = document.getElementById('limit-daily-allowance');
+  const baseDailyEl = document.getElementById('limit-base-daily');
   const daysLeftEl = document.getElementById('limit-days-left');
   if (totalEl) totalEl.textContent = `${formatMoney(stats.limit)} ${cur}`;
   if (spentEl) spentEl.textContent = `${formatMoney(stats.spent)} ${cur}`;
-  if (dailyEl) dailyEl.textContent = `${formatMoney(stats.dailyAllowance)} ${cur} / день`;
-  if (daysLeftEl) daysLeftEl.textContent = `Залишилось ${stats.daysRemaining} дн.`;
+  if (daysLeftEl) daysLeftEl.textContent = `${stats.daysRemaining} з ${stats.totalDays} дн.`;
+  if (baseDailyEl) baseDailyEl.textContent = `База: ${formatMoney(stats.baseDailyLimit)} ${cur}/дн.`;
 
   const remCard = document.getElementById('limit-remaining-card');
   const remLabel = document.getElementById('limit-rem-label');
@@ -156,12 +159,108 @@ export function renderLimitCard(state: AppState): void {
       'rounded-2xl p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between';
     remLabel.className =
       'text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400';
-    remLabel.textContent = 'Залишок ліміту';
+    remLabel.textContent = 'Залишок ліміту (15–14)';
     remAmount.className = 'text-2xl font-extrabold text-emerald-900 dark:text-emerald-200 mt-0.5';
     remAmount.textContent = `${formatMoney(stats.remaining)} ${cur}`;
     barFill.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
     statusHint.textContent = 'Витрати в межах норми';
     statusHint.className = 'text-slate-600 dark:text-slate-300';
+  }
+}
+
+export function renderDailyControlCard(state: AppState): void {
+  const card = document.getElementById('daily-control-card');
+  if (!card) return;
+
+  const stats = getDailyControlStats(state.transactions, state.monthlyLimit);
+  if (stats.limit <= 0) {
+    card.classList.add('hidden');
+    return;
+  }
+
+  card.classList.remove('hidden');
+  const cur = state.currency;
+
+  const dateBadge = document.getElementById('daily-date-badge');
+  const statusBadge = document.getElementById('daily-status-badge');
+  const spentAmount = document.getElementById('daily-spent-amount');
+  const spentCount = document.getElementById('daily-spent-count');
+  const calcLimit = document.getElementById('daily-calc-limit');
+  const basePlan = document.getElementById('daily-base-plan');
+  const remStrip = document.getElementById('daily-remaining-strip');
+  const remLabel = document.getElementById('daily-remaining-label');
+  const remAmount = document.getElementById('daily-remaining-amount');
+  const progressHint = document.getElementById('daily-progress-hint');
+  const percentText = document.getElementById('daily-percent-text');
+  const progressFill = document.getElementById('daily-progress-fill');
+
+  if (dateBadge) {
+    dateBadge.textContent = `Сьогодні (${formatUkDate(stats.todayStr).slice(0, 5)})`;
+  }
+  if (spentAmount) spentAmount.textContent = `${formatMoney(stats.spentToday)} ${cur}`;
+  if (spentCount) spentCount.textContent = pluralizeExpenses(stats.todayCount);
+  if (calcLimit) calcLimit.textContent = `${formatMoney(stats.calculatedDailyLimit)} ${cur}`;
+  if (basePlan) basePlan.textContent = `План: ${formatMoney(stats.baseDailyLimit)} ${cur}/дн.`;
+  if (percentText) percentText.textContent = `${stats.dailyPercent}%`;
+  if (progressFill) {
+    const clampedPercent = Math.min(100, Math.max(0, stats.dailyPercent));
+    progressFill.style.width = `${clampedPercent}%`;
+  }
+
+  if (remLabel && remAmount) {
+    if (stats.dailyRemaining < 0) {
+      remLabel.textContent = 'Перевищення за день:';
+      remAmount.textContent = `-${formatMoney(Math.abs(stats.dailyRemaining))} ${cur}`;
+    } else {
+      remLabel.textContent = 'Залишок ліміту на день:';
+      remAmount.textContent = `${formatMoney(stats.dailyRemaining)} ${cur}`;
+    }
+  }
+
+  if (progressHint) {
+    if (stats.calculatedDailyLimit <= 0) {
+      progressHint.textContent = 'Ліміт циклу вичерпано';
+    } else if (stats.dailyRemaining < 0) {
+      progressHint.textContent = 'Денний ліміт перевищено';
+    } else {
+      progressHint.textContent = `Використано ${stats.dailyPercent}% денного ліміту`;
+    }
+  }
+
+  if (!statusBadge || !remStrip || !remLabel || !remAmount || !progressFill || !progressHint) {
+    return;
+  }
+
+  if (stats.dailyRemaining < 0 || stats.remainingBeforeToday <= 0) {
+    statusBadge.textContent = 'Перевищення';
+    statusBadge.className =
+      'text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70';
+    remStrip.className =
+      'rounded-2xl px-3.5 py-2.5 flex items-center justify-between bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70';
+    remLabel.className = 'text-xs font-bold text-rose-700 dark:text-rose-300';
+    remAmount.className = 'text-sm font-extrabold text-rose-700 dark:text-rose-300';
+    progressFill.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+    progressHint.className = 'text-rose-600 dark:text-rose-400 font-bold';
+  } else if (stats.dailyPercent >= 80) {
+    statusBadge.textContent = 'Увага';
+    statusBadge.className =
+      'text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/70';
+    remStrip.className =
+      'rounded-2xl px-3.5 py-2.5 flex items-center justify-between bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70';
+    remLabel.className = 'text-xs font-bold text-amber-700 dark:text-amber-300';
+    remAmount.className = 'text-sm font-extrabold text-amber-900 dark:text-amber-200';
+    progressFill.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+    progressHint.className = 'text-amber-700 dark:text-amber-400 font-semibold';
+  } else {
+    statusBadge.textContent = 'В межах норми';
+    statusBadge.className =
+      'text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70';
+    remStrip.className =
+      'rounded-2xl px-3.5 py-2.5 flex items-center justify-between bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60';
+    remLabel.className = 'text-xs font-bold text-emerald-700 dark:text-emerald-300';
+    remAmount.className = 'text-sm font-extrabold text-emerald-900 dark:text-emerald-200';
+    progressFill.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+    progressHint.className = 'text-slate-600 dark:text-slate-300';
   }
 }
 
@@ -628,19 +727,26 @@ export function switchTab(state: AppState, tabName: TabName): void {
       : 'nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all';
   });
 
+  if (tabName === 'add') {
+    renderLimitCard(state);
+    renderDailyControlCard(state);
+  }
   if (tabName === 'reports') renderReports(state);
   if (tabName === 'history') renderHistory(state);
 }
 
 export function renderAll(state: AppState): void {
+  const headerCurr = document.getElementById('header-currency-icon');
   const badgeCurr = document.getElementById('badge-currency');
   const settingsCurr = document.getElementById('settings-currency-val');
   const txCurr = document.getElementById('tx-currency-symbol');
+  if (headerCurr) headerCurr.textContent = state.currency;
   if (badgeCurr) badgeCurr.textContent = state.currency;
   if (settingsCurr) settingsCurr.textContent = state.currency;
   if (txCurr) txCurr.textContent = state.currency;
 
   renderLimitCard(state);
+  renderDailyControlCard(state);
   renderCategoriesGrid(state);
   renderCycleSummary(state);
   renderReports(state);

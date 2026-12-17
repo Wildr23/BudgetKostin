@@ -1,6 +1,7 @@
 import type {
   Category,
   CycleSummary,
+  DailyControlStats,
   GroupedCategory,
   LimitPeriod,
   LimitStats,
@@ -77,6 +78,21 @@ export function getActiveCategories(categories: Category[]): Category[] {
   return categories.filter((cat) => !cat.deletedAt);
 }
 
+export function round2(value: number): number {
+  const rounded = Math.round(value * 100) / 100;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+export function pluralizeExpenses(count: number): string {
+  const abs = Math.abs(Math.trunc(count));
+  const mod100 = abs % 100;
+  const mod10 = abs % 10;
+  if (mod100 >= 11 && mod100 <= 14) return `${abs} витрат за день`;
+  if (mod10 === 1) return `${abs} витрата за день`;
+  if (mod10 >= 2 && mod10 <= 4) return `${abs} витрати за день`;
+  return `${abs} витрат за день`;
+}
+
 // Визначення періоду ліміту: з 15-го числа по 14-те число включно
 export function getLimitPeriod(refDate = new Date()): LimitPeriod {
   const year = refDate.getFullYear();
@@ -95,6 +111,7 @@ export function getLimitPeriod(refDate = new Date()): LimitPeriod {
 
   const todayMid = new Date(year, month, day);
   const msPerDay = 24 * 60 * 60 * 1000;
+  const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / msPerDay) + 1;
   const daysRemaining = Math.max(
     1,
     Math.round((endDate.getTime() - todayMid.getTime()) / msPerDay) + 1
@@ -103,6 +120,7 @@ export function getLimitPeriod(refDate = new Date()): LimitPeriod {
   return {
     startStr: toISODate(startDate),
     endStr: toISODate(endDate),
+    totalDays,
     daysRemaining,
   };
 }
@@ -112,7 +130,7 @@ export function getLimitStats(
   monthlyLimit: number,
   refDate = new Date()
 ): LimitStats {
-  const { startStr, endStr, daysRemaining } = getLimitPeriod(refDate);
+  const { startStr, endStr, totalDays, daysRemaining } = getLimitPeriod(refDate);
   const limit = monthlyLimit || 0;
 
   const periodExpenses = getActiveTransactions(transactions).filter(
@@ -123,16 +141,62 @@ export function getLimitStats(
   const remaining = limit - spent;
   const percent = limit > 0 ? Math.round((spent / limit) * 100) : 0;
   const dailyAllowance = remaining > 0 ? remaining / daysRemaining : 0;
+  const baseDailyLimit = limit > 0 ? round2(limit / totalDays) : 0;
 
   return {
     startStr,
     endStr,
+    totalDays,
     daysRemaining,
     limit,
     spent,
     remaining,
     percent,
     dailyAllowance,
+    baseDailyLimit,
+  };
+}
+
+export function getDailyControlStats(
+  transactions: Transaction[],
+  monthlyLimit: number,
+  refDate = new Date()
+): DailyControlStats {
+  const limitStats = getLimitStats(transactions, monthlyLimit, refDate);
+  const todayStr = toISODate(refDate);
+
+  const todayExpenses = getActiveTransactions(transactions).filter(
+    (tx) => tx.type === 'expense' && tx.date === todayStr
+  );
+
+  const spentToday = round2(
+    todayExpenses.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0)
+  );
+  const todayCount = todayExpenses.length;
+  const remainingBeforeToday = round2(limitStats.limit - (limitStats.spent - spentToday));
+  const calculatedDailyLimit =
+    remainingBeforeToday > 0 ? round2(remainingBeforeToday / limitStats.daysRemaining) : 0;
+  const dailyRemaining = round2(calculatedDailyLimit - spentToday);
+
+  let dailyPercent = 0;
+  if (calculatedDailyLimit > 0) {
+    dailyPercent = Math.round((spentToday / calculatedDailyLimit) * 100);
+  } else if (spentToday > 0 || remainingBeforeToday <= 0) {
+    dailyPercent = 100;
+  }
+
+  return {
+    todayStr,
+    limit: limitStats.limit,
+    totalDays: limitStats.totalDays,
+    daysRemaining: limitStats.daysRemaining,
+    baseDailyLimit: limitStats.baseDailyLimit,
+    spentToday,
+    todayCount,
+    remainingBeforeToday,
+    calculatedDailyLimit,
+    dailyRemaining,
+    dailyPercent,
   };
 }
 

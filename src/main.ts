@@ -41,6 +41,7 @@ import {
   applyTheme,
   renderAll,
   renderCategoriesGrid,
+  renderDailyControlCard,
   renderHistory,
   renderLimitCard,
   renderReports,
@@ -186,6 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.limitEditorOpen = false;
     persistAndSync(true);
     renderLimitCard(state);
+    renderDailyControlCard(state);
     renderHistory(state);
 
     const stats = getLimitStats(state.transactions, state.monthlyLimit);
@@ -224,6 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.limitEditorOpen = true;
     persistAndSync(true);
     renderLimitCard(state);
+    renderDailyControlCard(state);
     renderHistory(state);
     showToast('Місячний ліміт скинуто', 'ℹ️');
   });
